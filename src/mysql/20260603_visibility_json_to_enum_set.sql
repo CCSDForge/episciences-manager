@@ -69,15 +69,9 @@ SELECT COUNT(*) FROM news WHERE visibility_enum IS NULL;
 SELECT COUNT(*) FROM pages WHERE visibility_set IS NULL;
 
 -- ============================================================================
--- PHASE 4: Cleanup (Only after all projects are migrated)
+-- PHASE 4: Cleanup
 -- ============================================================================
 
--- WARNING: Only execute this phase when all projects using this database have been updated to use the new columns!
-
--- Remove old JSON columns
-ALTER TABLE news DROP COLUMN visibility;
-ALTER TABLE pages DROP COLUMN visibility;
-
--- Rename new columns to original names
-ALTER TABLE news CHANGE visibility_enum visibility ENUM('public', 'private') NOT NULL DEFAULT 'public';
-ALTER TABLE pages CHANGE visibility_set visibility SET('public','member','editor','chief_editor','administrator','secretary','webmaster','guest_editor') NOT NULL DEFAULT 'public';
+-- Moved to 20261213_drop_legacy_visibility_json.sql
+-- Decision: the new columns KEEP their names (visibility_enum / visibility_set).
+-- Do NOT rename them to "visibility": the Doctrine mapping uses these names.
