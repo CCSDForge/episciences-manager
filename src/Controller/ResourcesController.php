@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -23,7 +24,8 @@ final class ResourcesController extends AbstractController
 {
     public function __construct(
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
-        private readonly TranslatorInterface $translator
+        private readonly TranslatorInterface $translator,
+        private readonly LoggerInterface $logger
     ) {
     }
     private const ALLOWED_EXTENSIONS = [
@@ -136,6 +138,8 @@ final class ResourcesController extends AbstractController
 
         // Ensure the directory is writable
         if (!is_writable($uploadDirectory)) {
+            $this->logUnwritableDirectory($uploadDirectory, $code);
+
             return new JsonResponse([
                 'success' => false,
                 'message' => $this->translator->trans('resources.uploadDirNotWritable')
@@ -371,6 +375,28 @@ final class ResourcesController extends AbstractController
         return $files;
     }
 
+
+    private function logUnwritableDirectory(string $directory, string $code): void
+    {
+        $ownerId = @fileowner($directory);
+        $owner = $ownerId !== false && function_exists('posix_getpwuid')
+            ? (posix_getpwuid($ownerId)['name'] ?? (string) $ownerId)
+            : ($ownerId !== false ? (string) $ownerId : 'unknown');
+        $perms = @fileperms($directory);
+
+        $phpUser = function_exists('posix_geteuid') && function_exists('posix_getpwuid')
+            ? (posix_getpwuid(posix_geteuid())['name'] ?? (string) posix_geteuid())
+            : get_current_user();
+
+        $this->logger->error('Upload directory is not writable', [
+            'journal' => $code,
+            'directory' => $directory,
+            'exists' => is_dir($directory),
+            'owner' => $owner,
+            'permissions' => $perms !== false ? substr(sprintf('%o', $perms), -4) : 'unknown',
+            'php_user' => $phpUser,
+        ]);
+    }
 
     private function generatePublicUrl(string $code, string $filename): string
     {
