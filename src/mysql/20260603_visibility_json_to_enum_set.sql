@@ -141,6 +141,8 @@ SELECT COUNT(*) FROM pages WHERE visibility_set IS NULL;
 -- PHASE 5: Drop Old Columns (Only after Phase 4 is deployed)
 -- ============================================================================
 
+-- See 20261213_drop_legacy_visibility_json.sql (DROP + NOT NULL + verification)
+
 -- WARNING: Only execute after the 2nd deployment (without dual-write code)!
 
 -- Remove old JSON columns
